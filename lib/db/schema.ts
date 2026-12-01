@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { boolean, numeric, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core"
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -46,4 +46,35 @@ export const verification = pgTable("verification", {
   expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
   createdAt: timestamp("createdAt", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updatedAt", { withTimezone: true }).defaultNow(),
+})
+
+export const jobs = pgTable("jobs", {
+  id: text("id").primaryKey(),
+  customerId: text("customer_id").notNull(),
+  workerId: text("worker_id").notNull(),
+  title: text("title").notNull(),
+  category: text("category").notNull(),
+  description: text("description").notNull(),
+  area: text("area").notNull(),
+  city: text("city").notNull(),
+  postalCode: text("postal_code"),
+  preferredAt: timestamp("preferred_at", { withTimezone: true }),
+  budgetMin: numeric("budget_min", { precision: 10, scale: 2 }).notNull(),
+  budgetMax: numeric("budget_max", { precision: 10, scale: 2 }).notNull(),
+  status: text("status").notNull(),
+  isDemo: boolean("is_demo").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+})
+
+export const reviews = pgTable("reviews", {
+  id: text("id").primaryKey(),
+  jobId: text("job_id").notNull(),
+  reviewerId: text("reviewer_id").notNull(),
+  workerId: text("worker_id").notNull(),
+  rating: smallint("rating").notNull(),
+  comment: text("comment").notNull(),
+  isDemo: boolean("is_demo").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })

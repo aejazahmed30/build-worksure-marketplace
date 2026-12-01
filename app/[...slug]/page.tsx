@@ -1,5 +1,6 @@
 import WorkSureApp from "@/components/worksure-app"
 import { auth } from "@/lib/auth"
+import { getDashboardData } from "@/lib/dashboard-data"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
@@ -21,14 +22,20 @@ export default async function AppRoute({ params }: { params: Promise<{ slug: str
   const userRole = session.user.role === "WORKER" || session.user.role === "ADMIN" ? session.user.role : "CUSTOMER"
   if (userRole !== requestedRole) redirect(rolePaths[userRole])
 
+  const dashboardData = await getDashboardData(session.user.id, userRole)
+
   return (
     <WorkSureApp
+      key={session.user.id}
       currentUser={{
         id: session.user.id,
         name: session.user.name,
         email: session.user.email,
         role: userRole,
       }}
+      dashboardJobs={dashboardData.jobs}
+      dashboardReviews={dashboardData.reviews}
+      dashboardSummary={dashboardData.summary}
     />
   )
 }
