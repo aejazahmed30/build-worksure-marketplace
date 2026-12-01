@@ -1,9 +1,9 @@
 import "server-only"
-import { avg, count, desc, eq } from "drizzle-orm"
+import { avg, count, desc, eq, inArray } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/lib/db"
 import { jobs, reviews, user } from "@/lib/db/schema"
-import type { DashboardJob, DashboardReview, DashboardRole, DashboardSummary } from "@/lib/dashboard-types"
+import type { DashboardJob, DashboardReview, DashboardRole, DashboardSummary, MarketplaceWorker } from "@/lib/dashboard-types"
 import { emptyDashboardSummary } from "@/lib/dashboard-types"
 
 const statusLabels: Record<string, string> = {
@@ -32,6 +32,53 @@ function formatBudget(minimum: string | null, maximum: string | null) {
   const min = Number(minimum).toLocaleString("en-IN")
   const max = Number(maximum).toLocaleString("en-IN")
   return `₹${min}–₹${max}`
+}
+
+export async function getMarketplaceWorkers(): Promise<MarketplaceWorker[]> {
+  const workerRows = await db
+    .select({ id: user.id, name: user.name, image: user.image })
+    .from(user)
+    .where(eq(user.role, "WORKER"))
+    .orderBy(desc(user.createdAt))
+    .limit(100)
+
+  if (workerRows.length === 0) return []
+
+  const workerIds = workerRows.map((worker) => worker.id)
+  const [jobRows, reviewRows] = await Promise.all([
+    db
+      .select({ workerId: jobs.workerId, category: jobs.category, area: jobs.area, city: jobs.city, status: jobs.status })
+      .from(jobs)
+      .where(inArray(jobs.workerId, workerIds)),
+    db
+      .select({ workerId: reviews.workerId, average: avg(reviews.rating), total: count() })
+      .from(reviews)
+      .where(inArray(reviews.workerId, workerIds))
+      .groupBy(reviews.workerId),
+  ])
+
+  const jobsByWorker = new Map<string, typeof jobRows>()
+  for (const job of jobRows) {
+    const rows = jobsByWorker.get(job.workerId) ?? []
+    rows.push(job)
+    jobsByWorker.set(job.workerId, rows)
+  }
+  const reviewsByWorker = new Map(reviewRows.map((review) => [review.workerId, review]))
+
+  return workerRows.map((worker) => {
+    const workerJobs = jobsByWorker.get(worker.id) ?? []
+    const review = reviewsByWorker.get(worker.id)
+    return {
+      id: worker.id,
+      name: worker.name,
+      image: worker.image,
+      skills: [...new Set(workerJobs.map((job) => job.category).filter(Boolean))],
+      serviceAreas: [...new Set(workerJobs.map((job) => [job.area, job.city].filter(Boolean).join(", ")).filter(Boolean))],
+      completedJobs: workerJobs.filter((job) => job.status === "COMPLETED" || job.status === "CUSTOMER_CONFIRMED").length,
+      ratingAverage: review?.average == null ? null : Number(review.average),
+      reviewCount: Number(review?.total ?? 0),
+    }
+  })
 }
 
 export async function getDashboardData(userId: string, role: DashboardRole): Promise<{
