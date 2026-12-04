@@ -25,6 +25,16 @@ export interface DashboardReview {
   createdAt: string
 }
 
+export interface WorkerWork {
+  id: string
+  title: string
+  category: string
+  description: string
+  area: string
+  city: string
+  createdAt: string
+}
+
 export interface MarketplaceWorker {
   id: string
   name: string
@@ -34,6 +44,7 @@ export interface MarketplaceWorker {
   completedJobs: number
   ratingAverage: number | null
   reviewCount: number
+  works: WorkerWork[]
 }
 
 export interface DashboardSummary {

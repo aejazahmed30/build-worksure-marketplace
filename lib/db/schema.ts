@@ -1,4 +1,4 @@
-import { boolean, numeric, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core"
+import { boolean, index, numeric, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core"
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -78,3 +78,18 @@ export const reviews = pgTable("reviews", {
   isDemo: boolean("is_demo").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
+
+export const workerWorks = pgTable(
+  "worker_works",
+  {
+    id: text("id").primaryKey(),
+    workerId: text("worker_id").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    category: text("category").notNull(),
+    area: text("area").notNull(),
+    city: text("city").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("worker_works_worker_id_idx").on(table.workerId)],
+)
