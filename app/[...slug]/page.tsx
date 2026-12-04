@@ -1,6 +1,6 @@
 import WorkSureApp from "@/components/worksure-app"
 import { auth } from "@/lib/auth"
-import { getDashboardData, getMarketplaceWorkers, getWorkerWorks } from "@/lib/dashboard-data"
+import { getDashboardData, getMarketplaceWorkers, getOpenJobs, getWorkerWorks } from "@/lib/dashboard-data"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
@@ -25,6 +25,7 @@ export default async function AppRoute({ params }: { params: Promise<{ slug: str
   const dashboardData = await getDashboardData(session.user.id, userRole)
   const marketplaceWorkers = userRole === "CUSTOMER" ? await getMarketplaceWorkers() : []
   const ownWorks = userRole === "WORKER" ? await getWorkerWorks(session.user.id) : []
+  const openJobs = userRole === "WORKER" ? await getOpenJobs() : []
 
   return (
     <WorkSureApp
@@ -40,6 +41,7 @@ export default async function AppRoute({ params }: { params: Promise<{ slug: str
       dashboardSummary={dashboardData.summary}
       marketplaceWorkers={marketplaceWorkers}
       ownWorks={ownWorks}
+      openJobs={openJobs}
     />
   )
 }

@@ -14,6 +14,10 @@ export interface DashboardJob {
   createdAt: string
 }
 
+export interface OpenJob extends DashboardJob {
+  photoPathnames: string[]
+}
+
 export interface DashboardReview {
   id: string
   jobId: string

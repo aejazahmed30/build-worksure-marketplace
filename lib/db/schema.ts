@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm"
 import { boolean, index, numeric, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core"
 
 export const user = pgTable("user", {
@@ -51,7 +52,7 @@ export const verification = pgTable("verification", {
 export const jobs = pgTable("jobs", {
   id: text("id").primaryKey(),
   customerId: text("customer_id").notNull(),
-  workerId: text("worker_id").notNull(),
+  workerId: text("worker_id"),
   title: text("title").notNull(),
   category: text("category").notNull(),
   description: text("description").notNull(),
@@ -66,6 +67,7 @@ export const jobs = pgTable("jobs", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   completedAt: timestamp("completed_at", { withTimezone: true }),
+  photoPathnames: text("photo_pathnames").array().notNull().default(sql`'{}'::text[]`),
 })
 
 export const reviews = pgTable("reviews", {

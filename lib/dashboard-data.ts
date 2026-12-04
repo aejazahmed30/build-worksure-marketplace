@@ -1,9 +1,9 @@
 import "server-only"
-import { avg, count, desc, eq, inArray } from "drizzle-orm"
+import { and, avg, count, desc, eq, inArray, isNull } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/lib/db"
 import { jobs, reviews, user, workerWorks } from "@/lib/db/schema"
-import type { DashboardJob, DashboardReview, DashboardRole, DashboardSummary, MarketplaceWorker, WorkerWork } from "@/lib/dashboard-types"
+import type { DashboardJob, DashboardReview, DashboardRole, DashboardSummary, MarketplaceWorker, OpenJob, WorkerWork } from "@/lib/dashboard-types"
 import { emptyDashboardSummary } from "@/lib/dashboard-types"
 
 const statusLabels: Record<string, string> = {
@@ -76,6 +76,7 @@ export async function getMarketplaceWorkers(): Promise<MarketplaceWorker[]> {
 
   const jobsByWorker = new Map<string, typeof jobRows>()
   for (const job of jobRows) {
+    if (!job.workerId) continue
     const rows = jobsByWorker.get(job.workerId) ?? []
     rows.push(job)
     jobsByWorker.set(job.workerId, rows)
@@ -119,6 +120,43 @@ export async function getWorkerWorks(workerId: string): Promise<WorkerWork[]> {
     .where(eq(workerWorks.workerId, workerId))
     .orderBy(desc(workerWorks.createdAt))
   return rows.map(toWorkerWork)
+}
+
+export async function getOpenJobs(): Promise<OpenJob[]> {
+  const rows = await db
+    .select({
+      id: jobs.id,
+      title: jobs.title,
+      category: jobs.category,
+      description: jobs.description,
+      area: jobs.area,
+      city: jobs.city,
+      preferredAt: jobs.preferredAt,
+      budgetMin: jobs.budgetMin,
+      budgetMax: jobs.budgetMax,
+      status: jobs.status,
+      createdAt: jobs.createdAt,
+      photoPathnames: jobs.photoPathnames,
+    })
+    .from(jobs)
+    .where(and(eq(jobs.status, "POSTED"), isNull(jobs.workerId)))
+    .orderBy(desc(jobs.createdAt))
+    .limit(50)
+
+  return rows.map((job) => ({
+    id: job.id,
+    title: job.title,
+    category: job.category,
+    description: job.description,
+    area: job.area,
+    city: job.city,
+    date: formatDate(job.preferredAt),
+    budget: formatBudget(job.budgetMin, job.budgetMax),
+    status: statusLabels[job.status] ?? job.status,
+    worker: "Awaiting match",
+    createdAt: job.createdAt.toISOString(),
+    photoPathnames: job.photoPathnames,
+  }))
 }
 
 export async function getDashboardData(userId: string, role: DashboardRole): Promise<{
