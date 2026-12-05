@@ -28,7 +28,9 @@ export const authApi = {
   },
   async login(input: { identifier: string; password: string }) {
     const { data, error } = await authClient.signIn.email({ email: input.identifier, password: input.password })
-    if (error || !data?.user) throw new Error("The email or password is incorrect.")
+    if (error?.status === 429) throw new Error("Too many sign-in attempts. Please wait a moment and try again.")
+    if (error?.status === 401) throw new Error("The email or password is incorrect.")
+    if (error || !data?.user) throw new Error("We couldn’t sign you in right now. Please try again.")
     return toCurrentUser(data.user as AuthUser)
   },
   async logout() {
