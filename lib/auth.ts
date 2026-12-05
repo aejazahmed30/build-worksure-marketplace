@@ -30,6 +30,12 @@ export const auth = betterAuth({
           },
         }),
       },
+      update: {
+        before: async (updates) => {
+          const { role: _role, ...safeUpdates } = updates
+          return { data: safeUpdates }
+        },
+      },
     },
   },
   trustedOrigins: [

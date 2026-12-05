@@ -22,7 +22,6 @@ function formatDate(value: Date | null) {
   if (!value) return "Schedule to be confirmed"
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
-    timeStyle: "short",
     timeZone: "Asia/Kolkata",
   }).format(value)
 }
@@ -59,6 +58,7 @@ export async function getMarketplaceWorkers(): Promise<MarketplaceWorker[]> {
 
   const jobsByWorker = new Map<string, typeof jobRows>()
   for (const job of jobRows) {
+    if (!job.workerId) continue
     const rows = jobsByWorker.get(job.workerId) ?? []
     rows.push(job)
     jobsByWorker.set(job.workerId, rows)
